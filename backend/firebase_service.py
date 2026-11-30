@@ -2,14 +2,35 @@
 =============================================================================
 FABRIC IDENTIFICATION SYSTEM - FIREBASE SYNC & LISTENER SERVICE
 =============================================================================
-Monitors Firebase Realtime Database for new raw spectral scans:
+Monitors Firebase Realtime Database for new raw spectral scans.
 
-1. Detects scans with status == "raw"
-2. Reads wavelength and intensity data
-3. Runs SVM V2 prediction
-4. Writes a simple prediction result to the same scan node
-5. Keeps the Firebase prediction structure simple
-6. Updates backend heartbeat
+Flow:
+    ESP32
+      ↓
+    Firebase /fabric_scans/SCAN_x
+      ↓
+    status == "raw"
+      ↓
+    FirebaseSyncService
+      ↓
+    ML Service: V2 + V3 Ensemble
+      ↓
+    Final Prediction
+      ↓
+    Firebase node replaced with ONLY:
+
+    fabric_scans
+    └── SCAN_000001
+        ├── scan_id
+        ├── time
+        ├── predicted_fabric
+        └── confidence
+
+No wavelength values are kept in the final Firebase record.
+No intensity values are kept in the final Firebase record.
+No probabilities are kept in the final Firebase record.
+No model name is kept in the final Firebase record.
+No status field is kept after successful prediction.
 =============================================================================
 """
 
@@ -20,6 +41,7 @@ import requests
 from typing import Optional, Dict, Any
 
 from ml_service import ml_service
+
 
 class FirebaseSyncService:
 
@@ -165,7 +187,7 @@ class FirebaseSyncService:
 
             status == "raw"
 
-        and run SVM prediction.
+        and run the V2 + V3 ML ensemble prediction.
         """
 
         if not self.database_url:
@@ -239,14 +261,14 @@ class FirebaseSyncService:
                 )
 
                 print(
-                    f"[FirebaseSync] Running SVM V2 prediction..."
+                    f"[FirebaseSync] Running V2 + V3 ensemble prediction..."
                 )
 
                 try:
 
-                    # ---------------------------------------------------------
+                    # =========================================================
                     # RUN ML PREDICTION
-                    # ---------------------------------------------------------
+                    # =========================================================
 
                     prediction = ml_service.predict_fabric(
                         scan_id=scan_id,
@@ -269,9 +291,9 @@ class FirebaseSyncService:
                         f"({confidence * 100:.2f}%)"
                     )
 
-                    # ---------------------------------------------------------
-                    # WRITE SIMPLE RESULT TO FIREBASE
-                    # ---------------------------------------------------------
+                    # =========================================================
+                    # WRITE FINAL SIMPLE RESULT TO FIREBASE
+                    # =========================================================
 
                     self._update_scan_prediction(
                         scan_id,
@@ -299,7 +321,7 @@ class FirebaseSyncService:
             pass
 
     # =========================================================================
-    # WRITE PREDICTION
+    # WRITE FINAL PREDICTION
     # =========================================================================
 
     def _update_scan_prediction(
@@ -309,9 +331,9 @@ class FirebaseSyncService:
         scan_data: Dict[str, Any]
     ):
         """
-        Write ONLY the simple prediction result.
+        Replace the complete Firebase scan node with ONLY the final result.
 
-        Firebase structure:
+        Final Firebase structure:
 
         fabric_scans
         └── SCAN_000001
@@ -320,14 +342,22 @@ class FirebaseSyncService:
             ├── predicted_fabric
             └── confidence
 
-        No spectrum values.
-        No probabilities.
-        No model name.
+        IMPORTANT:
+        PUT is intentionally used instead of PATCH.
+
+        PUT completely replaces the existing scan node, removing:
+            - wavelength
+            - intensity
+            - timestamp
+            - status
+            - prediction
+            - probabilities
+            - model
         """
 
-        # -------------------------------------------------------------
+        # ---------------------------------------------------------------------
         # GET PREDICTION VALUES
-        # -------------------------------------------------------------
+        # ---------------------------------------------------------------------
 
         fabric = prediction["fabric"]
 
@@ -337,12 +367,9 @@ class FirebaseSyncService:
             2
         )
 
-        # -------------------------------------------------------------
+        # ---------------------------------------------------------------------
         # GET TIME
-        # -------------------------------------------------------------
-
-        # If the incoming scan already has a timestamp,
-        # use it. Otherwise use current local time.
+        # ---------------------------------------------------------------------
 
         timestamp = scan_data.get("timestamp")
 
@@ -379,25 +406,20 @@ class FirebaseSyncService:
                 "%Y-%m-%d %H:%M:%S"
             )
 
-        # -------------------------------------------------------------
-        # SIMPLE FIREBASE PAYLOAD
-        # -------------------------------------------------------------
+        # ---------------------------------------------------------------------
+        # FINAL SIMPLE FIREBASE PAYLOAD
+        # ---------------------------------------------------------------------
 
         payload = {
-
             "scan_id": scan_id,
-
             "time": prediction_time,
-
             "predicted_fabric": fabric,
-
             "confidence": confidence
-
         }
 
-        # -------------------------------------------------------------
-        # WRITE TO THE SAME SCAN NODE
-        # -------------------------------------------------------------
+        # ---------------------------------------------------------------------
+        # FIREBASE SCAN NODE
+        # ---------------------------------------------------------------------
 
         firebase_url = (
             f"{self.database_url}"
@@ -406,7 +428,13 @@ class FirebaseSyncService:
 
         try:
 
-            response = requests.patch(
+            # IMPORTANT:
+            # PUT replaces the entire node.
+            #
+            # This removes all old raw sensor data and keeps
+            # only the four required fields.
+
+            response = requests.put(
                 firebase_url,
                 json=payload,
                 timeout=5
@@ -433,6 +461,11 @@ class FirebaseSyncService:
                     f"{response.status_code}"
                 )
 
+                print(
+                    f"[FirebaseSync ERROR] "
+                    f"Response: {response.text}"
+                )
+
         except Exception as error:
 
             print(
@@ -451,18 +484,15 @@ class FirebaseSyncService:
         error_message: str
     ):
         """
-        Mark a scan as error.
+        Store an error result if prediction fails.
 
-        Note:
-        This only adds error information to the scan.
+        This uses PATCH because we do not want to remove the
+        original raw scan data while debugging an error.
         """
 
         payload = {
-
             "status": "error",
-
             "error_message": error_message
-
         }
 
         firebase_url = (
