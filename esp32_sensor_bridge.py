@@ -101,29 +101,20 @@ def forward_real_scan(scan: Dict[str, Any]):
     except Exception as e:
         print(f"[BACKEND OFFLINE] Could not reach {BACKEND_URL}: {e}")
 
-    # 2. Push raw spectrum + prediction sub-node to Firebase under /fabric_scans/{scan_id}
+    # 2. Push clean 4-field result to Firebase under /fabric_scans/{scan_id}
     if FIREBASE_URL:
         try:
-            readable_time = datetime.now().strftime("%Y-%m-%d %I:%M:%S %p")
-            readable_spectrum = {
-                f"{int(wl) if float(wl).is_integer() else wl}nm": round(float(val), 2)
-                for wl, val in zip(wavelengths, intensities)
-            }
-
+            readable_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             fb_payload = {
                 "scan_id": scan_id,
-                "peak_wavelength": f"{int(peak_wl)} nm" if peak_wl is not None else "--",
-                "max_intensity": max_int,
                 "time": readable_time,
-                "status": "predicted" if prediction_data else "collected",
-                "spectrum": readable_spectrum
+                "predicted_fabric": prediction_data["fabric"] if prediction_data else "Unavailable",
+                "confidence": round(float(prediction_data["confidence"]) * 100, 2) if prediction_data else 0.0
             }
-            if prediction_data:
-                fb_payload["prediction"] = prediction_data
 
             fb_url = f"{FIREBASE_URL}/fabric_scans/{scan_id}.json"
             requests.put(fb_url, json=fb_payload, timeout=3)
-            print(f"[FIREBASE OK] Saved {scan_id} to Firebase.")
+            print(f"[FIREBASE OK] Saved {scan_id} -> {fb_payload['predicted_fabric']} ({fb_payload['confidence']}%)")
         except Exception as e:
             print(f"[FIREBASE ERROR] Failed to push to Firebase: {e}")
 
