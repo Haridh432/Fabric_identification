@@ -8,6 +8,7 @@ class DatasetCaptureManager {
     constructor() {
         // Manual capture: only capture scans after user clicks Start Capture
         this.isCapturing = false;
+        this.captureStartedAt = null;
         this.buffer = [];
         this.sampleCounter = 0;
 
@@ -68,6 +69,7 @@ class DatasetCaptureManager {
 
     startCapture() {
         this.isCapturing = true;
+        this.captureStartedAt = Date.now();
         this.syncCaptureButtons();
     }
 

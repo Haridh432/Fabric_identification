@@ -58,13 +58,13 @@ Once **`http://127.0.0.1:3000`** opens:
 
 1. **Check the Top Status Bar**:
    - **ESP32** `ONLINE` · **AS7265x** `ONLINE` · **ML Model** `ONLINE` · **Firebase** `ONLINE`
-2. **Live Spectrum Graph**:
-   - Shows the 18-channel light curve (`410–940 nm`) updating live every 2 seconds.
-3. **Live Fabric Identification**:
-   - Displays the detected fabric (**Cotton**, **Linen**, **Nylon**, **Polyester**, or **Silk**), confidence `%`, and probability bars for all 5 fabrics.
-4. **Capture & Export CSV**:
-   - Select the true **Fabric Class Label** and update **Physical Fabric Sample ID** (e.g., `SAMPLE_COTTON_01`, `SAMPLE_COTTON_02`) when testing a new cloth piece.
-   - Click **▶ Start Capture** to record incoming scans into **Samples Collected**, then **⏹ Stop Capture** when done.
+2. **Select Fabric Label & Sample ID**:
+   - Under **Capture & Labeling**, select the **Fabric Class Label** and update **Physical Fabric Sample ID** (e.g., `SAMPLE_COTTON_01`, `SAMPLE_COTTON_02`) for each new cloth piece.
+3. **Click `▶ Start Capture` to Scan**:
+   - *Note:* Nothing on the graph, prediction card, or tables changes until you click **▶ Start Capture**.
+   - Once clicked, the **Live Spectrum Graph (`410–940 nm`)**, **Live Fabric Identification** (Cotton, Linen, Nylon, Polyester, or Silk + confidence `%`), and **Samples Collected** update live every 2 seconds.
+4. **Stop & Export CSV**:
+   - Click **⏹ Stop Capture** when finished to freeze the display.
    - Click **📥 Export CSV (Wide / ML)** to download your collected dataset.
 
 ---

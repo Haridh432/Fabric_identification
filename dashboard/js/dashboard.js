@@ -305,6 +305,15 @@ document.addEventListener('DOMContentLoaded', () => {
     function handleIncomingScan(scan) {
         if (!scan || !scan.wavelength || !scan.intensity) return;
 
+        // Only update graph, tables, predictions, and captured list when Start Capture is active
+        if (!window.captureManager || !window.captureManager.isCapturing) {
+            return;
+        }
+        if (window.captureManager.captureStartedAt && scan.timestamp &&
+            scan.timestamp < window.captureManager.captureStartedAt) {
+            return;
+        }
+
         // 1. Update shared Live Spectrum Chart
         if (window.spectrumChart) {
             window.spectrumChart.updateSpectrum(scan.wavelength, scan.intensity);
@@ -416,14 +425,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
+            const isCapturing = Boolean(window.captureManager && window.captureManager.isCapturing);
+            if (!isCapturing) {
+                return;
+            }
+
             if (scanRes.ok) {
                 const scan = await scanRes.json();
                 if (Array.isArray(scan.recent_predictions)) {
                     renderRecentPredictions(scan.recent_predictions);
                 }
                 if (scan && scan.scan_id && scan.scan_id !== lastBackendScanId && scan.wavelength) {
-                    lastBackendScanId = scan.scan_id;
-                    handleIncomingScan(scan);
+                    if (!window.captureManager.captureStartedAt || !scan.timestamp ||
+                        scan.timestamp >= window.captureManager.captureStartedAt) {
+                        lastBackendScanId = scan.scan_id;
+                        handleIncomingScan(scan);
+                    }
                 }
             }
 
