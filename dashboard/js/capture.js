@@ -6,8 +6,8 @@
 
 class DatasetCaptureManager {
     constructor() {
-        // Auto-capture incoming scans during scanning time by default
-        this.isCapturing = true;
+        // Manual capture: only capture scans after user clicks Start Capture
+        this.isCapturing = false;
         this.buffer = [];
         this.sampleCounter = 0;
 
@@ -48,11 +48,11 @@ class DatasetCaptureManager {
         if (this.isCapturing) {
             if (this.btnStart) {
                 this.btnStart.disabled = true;
-                this.btnStart.textContent = '● Auto-Capturing...';
+                this.btnStart.textContent = '● Capturing...';
             }
             if (this.btnStop) {
                 this.btnStop.disabled = false;
-                this.btnStop.textContent = '⏸ Pause Capture';
+                this.btnStop.textContent = '⏹ Stop Capture';
             }
         } else {
             if (this.btnStart) {

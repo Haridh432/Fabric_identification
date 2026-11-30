@@ -62,10 +62,10 @@ Once **`http://127.0.0.1:3000`** opens:
    - Shows the 18-channel light curve (`410–940 nm`) updating live every 2 seconds.
 3. **Live Fabric Identification**:
    - Displays the detected fabric (**Cotton**, **Linen**, **Nylon**, **Polyester**, or **Silk**), confidence `%`, and probability bars for all 5 fabrics.
-4. **Auto-Capture & Export CSV**:
-   - Incoming scans are captured automatically into **Samples Collected**.
+4. **Capture & Export CSV**:
    - Select the true **Fabric Class Label** and update **Physical Fabric Sample ID** (e.g., `SAMPLE_COTTON_01`, `SAMPLE_COTTON_02`) when testing a new cloth piece.
-   - Click **⏸ Pause Capture** when switching cloths, and **📥 Export CSV (Wide / ML)** to download your collected dataset.
+   - Click **▶ Start Capture** to record incoming scans into **Samples Collected**, then **⏹ Stop Capture** when done.
+   - Click **📥 Export CSV (Wide / ML)** to download your collected dataset.
 
 ---
 
