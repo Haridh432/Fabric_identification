@@ -1,6 +1,6 @@
 # 🧵 Fabric Identification System
 
-Real-time identification of **Cotton**, **Linen**, **Nylon**, **Polyester**, and **Silk** using an **AS7265x 18-channel spectrometer** (`410–940 nm`), **ESP32**, **FastAPI + SVM (V2+V3)**, **Firebase**, and a **Light Mode Web Dashboard**.
+Real-time identification of **Cotton**, **Linen**, **Polyester**, **Silk**, **Rayon**, and **Wool** (100% pure fabrics) using an **AS7265x 18-channel spectrometer** (`410–940 nm`), **ESP32**, **FastAPI + SVM**, **Firebase**, and a **Light Mode Web Dashboard**.
 
 ```text
 Fabric ──► AS7265x (18 Ch) ──► ESP32 ──► FastAPI (SNV + SVM) ──► Dashboard & Firebase

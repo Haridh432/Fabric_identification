@@ -1,10 +1,11 @@
 """
 =============================================================================
-FABRIC IDENTIFICATION SYSTEM - ML INFERENCE SERVICE (SVM V2 + V3 COMBINED)
+FABRIC IDENTIFICATION SYSTEM - ML INFERENCE SERVICE (SVM V1 - 100% FABRICS)
 =============================================================================
-Loads both models/fabric_svm_pipeline_v2.pkl and models/fabric_svm_pipeline_v3.pkl
-once at startup. Applies SNV preprocessing and combines class probabilities
-via soft-voting ensemble across both models.
+Loads models/fabric_svm_pipeline_v1.pkl and models/model_metadata_v1.json
+once at startup. Applies SNV preprocessing before calling the saved
+StandardScaler + RBF SVM pipeline across all 6 pure fabric classes:
+  Cotton, Linen, Polyester, Silk, rayon, wool
 =============================================================================
 """
 
@@ -45,6 +46,7 @@ class MLService:
 
         self.models: Dict[str, Any] = {}
         self.metadatas: Dict[str, Dict[str, Any]] = {}
+        self.active_version: str = "v1"
         self.is_ready: bool = False
         self.init_error: Optional[str] = None
 
@@ -52,12 +54,12 @@ class MLService:
         self._initialized = True
 
     def load_model(self) -> bool:
-        """Load both V2 and V3 SVM pipelines and metadata once at startup."""
+        """Load V1 (100% pure fabrics) and any other available SVM pipelines."""
         self.models = {}
         self.metadatas = {}
         errors = []
 
-        for ver in ["v2", "v3"]:
+        for ver in ["v1", "v2", "v3"]:
             model_path = os.path.join(self.models_dir, f"fabric_svm_pipeline_{ver}.pkl")
             meta_path = os.path.join(self.models_dir, f"model_metadata_{ver}.json")
 
@@ -92,6 +94,8 @@ class MLService:
                 errors.append(f"{ver}: file not found")
 
         if self.models:
+            # Prefer v1 (100% fabrics: Cotton, Linen, Polyester, Silk, rayon, wool)
+            self.active_version = "v1" if "v1" in self.models else sorted(self.models.keys())[0]
             self.is_ready = True
             self.init_error = None
             return True
@@ -109,11 +113,12 @@ class MLService:
         version: Optional[str] = None
     ) -> Dict[str, Any]:
         """
-        Validate 18-channel spectrum, apply SNV, and run combined V2 + V3
-        soft-voting ensemble prediction across all 5 classes.
+        Validate 18-channel spectrum, apply SNV, and run V1 SVM prediction
+        across all 6 pure fabric classes.
         """
-        if not self.is_ready or not self.models:
-            raise RuntimeError(f"ML model unavailable: {self.init_error or 'No models loaded'}")
+        ver = (version or self.active_version).lower().strip()
+        if not self.is_ready or ver not in self.models:
+            raise RuntimeError(f"ML model unavailable: {self.init_error or f'Version {ver} not loaded'}")
 
         if len(intensities) != 18:
             raise ValueError(f"Expected exactly 18 intensity values, got {len(intensities)}")
@@ -125,29 +130,20 @@ class MLService:
         if not np.all(np.isfinite(arr)):
             raise ValueError("Invalid spectrum: contains NaN or infinite values")
 
-        # Exact live preprocessing flow: Raw 18-channel -> SNV -> saved SVM pipelines
+        model = self.models[ver]
+
+        # Exact live preprocessing flow: Raw 18-channel -> SNV -> saved SVM pipeline
         spectrum = arr.reshape(1, -1)
         spectrum_snv = snv(spectrum)
 
-        # Combine class probabilities across all loaded models (V2 + V3 soft voting)
-        combined_probs: Dict[str, float] = {}
-        model_count = 0
+        prediction = str(model.predict(spectrum_snv)[0])
+        probs_raw = model.predict_proba(spectrum_snv)[0]
 
-        for ver, model in self.models.items():
-            probs_raw = model.predict_proba(spectrum_snv)[0]
-            for cls_name, prob in zip(model.classes_, probs_raw):
-                key = str(cls_name)
-                combined_probs[key] = combined_probs.get(key, 0.0) + float(prob)
-            model_count += 1
-
-        # Average probabilities across models
         probabilities = {
-            cls_name: round(total_prob / model_count, 4)
-            for cls_name, total_prob in combined_probs.items()
+            str(cls_name): round(float(prob), 4)
+            for cls_name, prob in zip(model.classes_, probs_raw)
         }
-
-        prediction = max(probabilities, key=probabilities.get)
-        confidence = round(float(probabilities[prediction]), 4)
+        confidence = round(float(np.max(probs_raw)), 4)
 
         return {
             "scan_id": scan_id,
@@ -157,53 +153,21 @@ class MLService:
             "fabric": prediction,
             "confidence": confidence,
             "probabilities": probabilities,
-            "model": "fabric_svm_combined_v2_v3",
-            "version": "v2+v3",
+            "model": f"fabric_svm_pipeline_{ver}",
+            "version": ver,
             "status": "predicted"
         }
 
     def get_model_info(self) -> Dict[str, Any]:
-        """Return combined V2 + V3 metadata and load status."""
-        if not self.metadatas:
-            return {
-                "model": "SVM Combined",
-                "version": "v2+v3",
-                "active_version": "v2+v3",
-                "available_versions": [],
-                "classes": ["Cotton", "Linen", "Nylon", "Polyester", "Silk"],
-                "test_accuracy": 0.0,
-                "cv_accuracy": 0.0,
-                "model_loaded": False,
-                "error": self.init_error
-            }
-
-        metas = list(self.metadatas.values())
-        avg_test = sum(m.get("test_accuracy", 0.0) for m in metas) / len(metas)
-        avg_cv = sum(m.get("cv_accuracy", 0.0) for m in metas) / len(metas)
-        first = metas[0]
-
-        return {
-            "model": "SVM Combined",
-            "version": "v2+v3",
-            "active_version": "v2+v3",
-            "available_versions": sorted(list(self.models.keys())),
-            "classes": first.get("classes", ["Cotton", "Linen", "Nylon", "Polyester", "Silk"]),
-            "wavelengths": first.get("wavelengths"),
-            "preprocessing": first.get("preprocessing", ["SNV", "StandardScaler"]),
-            "test_accuracy": round(avg_test, 4),
-            "cv_accuracy": round(avg_cv, 4),
-            "cv_std": first.get("cv_std"),
-            "models_summary": {
-                v: {
-                    "version": v,
-                    "test_accuracy": m.get("test_accuracy", 0.0),
-                    "cv_accuracy": m.get("cv_accuracy", 0.0)
-                }
-                for v, m in self.metadatas.items()
-            },
-            "model_loaded": self.is_ready,
-            "error": self.init_error
-        }
+        """Return V1 model metadata and load status."""
+        ver = self.active_version
+        info = dict(self.metadatas.get(ver, {}))
+        info["active_version"] = ver
+        info["available_versions"] = sorted(list(self.models.keys()))
+        info["model_loaded"] = self.is_ready
+        if self.init_error:
+            info["error"] = self.init_error
+        return info
 
 
 # Global singleton loaded once on startup

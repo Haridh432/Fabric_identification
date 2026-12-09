@@ -32,12 +32,13 @@ if not PYTHON_EXE.exists():
 
 
 def check_and_prepare_model():
+    v1_path = PROJECT_ROOT / "models" / "fabric_svm_pipeline_v1.pkl"
     v2_path = PROJECT_ROOT / "models" / "fabric_svm_pipeline_v2.pkl"
     v3_path = PROJECT_ROOT / "models" / "fabric_svm_pipeline_v3.pkl"
-    if not v2_path.exists() and not v3_path.exists():
+    found = [v for v, p in [("V1", v1_path), ("V2", v2_path), ("V3", v3_path)] if p.exists()]
+    if not found:
         print("[SETUP WARNING] No SVM model found in models/. Backend will run in raw stream mode.")
     else:
-        found = [v for v, p in [("V2", v2_path), ("V3", v3_path)] if p.exists()]
         print(f"[SETUP OK] Verified trained SVM model(s) in models/: {', '.join(found)}\n")
 
 

@@ -136,7 +136,7 @@ class FirebaseService {
                                     fabric: scan.fabric,
                                     confidence: confNum,
                                     probabilities: scan.probabilities || null,
-                                    model: scan.model || 'fabric_svm_pipeline_v2',
+                                    model: scan.model || 'fabric_svm_pipeline_v1',
                                     status: 'predicted'
                                 };
                             }

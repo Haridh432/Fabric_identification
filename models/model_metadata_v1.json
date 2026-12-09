@@ -1,0 +1,39 @@
+{
+    "model": "SVM",
+    "version": "v1",
+    "classes": [
+        "Cotton",
+        "Linen",
+        "Polyester",
+        "Silk",
+        "rayon",
+        "wool"
+    ],
+    "wavelengths": [
+        "410",
+        "435",
+        "460",
+        "485",
+        "510",
+        "535",
+        "560",
+        "585",
+        "610",
+        "645",
+        "680",
+        "705",
+        "730",
+        "760",
+        "810",
+        "860",
+        "900",
+        "940"
+    ],
+    "preprocessing": [
+        "SNV",
+        "StandardScaler"
+    ],
+    "test_accuracy": 0.8352941176470589,
+    "cv_accuracy": 0.8376470588235294,
+    "cv_std": 0.020240765334217915
+}

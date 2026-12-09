@@ -766,6 +766,8 @@ body {
    MATCHED SAMPLES, COLLECTED SAMPLES LIST & LIVE DATA FEED
    ============================================================== */
 .result-display-box.linen { border-color: #34D399; }
+.result-display-box.rayon { border-color: #EC4899; }
+.result-display-box.wool { border-color: #D97706; }
 
 .matched-samples-box {
     background: var(--bg-inset);
@@ -828,6 +830,7 @@ body {
     border-radius: 9999px;
     font-size: 0.6875rem;
     font-weight: 600;
+    text-transform: capitalize;
     background: rgba(59, 130, 246, 0.15);
     color: var(--accent-blue-light);
     border: 1px solid rgba(59, 130, 246, 0.35);
@@ -1018,6 +1021,7 @@ body {
 .prob-name {
     font-weight: 500;
     color: var(--text-secondary);
+    text-transform: capitalize;
 }
 .prob-row.top .prob-name {
     font-weight: 700;

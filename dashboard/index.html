@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fabric Identification System | AS7265x Spectroscopy &amp; SVM V2</title>
+    <title>Fabric Identification System | AS7265x Spectroscopy &amp; SVM</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
         rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=11">
+    <link rel="stylesheet" href="css/style.css?v=15">
 </head>
 
 <body>
@@ -27,7 +27,7 @@
                 </div>
                 <div>
                     <h1>FABRIC IDENTIFICATION SYSTEM</h1>
-                    <p class="subtitle">AS7265x 18-Channel Spectroscopy (410–940 nm) &amp; Real-Time SVM </p>
+                    <p class="subtitle">AS7265x 18-Channel Spectroscopy (410–940 nm) — 100% Pure Fabrics</p>
                 </div>
             </div>
 
@@ -144,11 +144,11 @@
                         </div>
                         <div class="meta-item">
                             <span class="meta-label">Model</span>
-                            <span class="meta-value font-mono" id="metaModelInfo">SVM (5 Classes)</span>
+                            <span class="meta-value font-mono" id="metaModelInfo">SVM (6 Classes)</span>
                         </div>
                         <div class="meta-item">
                             <span class="meta-label">Test / CV Acc</span>
-                            <span class="meta-value font-mono" id="metaModelAcc">86.56% / 86.23%</span>
+                            <span class="meta-value font-mono" id="metaModelAcc">83.53% / 83.76%</span>
                         </div>
                     </div>
                 </div>
@@ -174,9 +174,10 @@
                                 <select id="fabricClassSelect" class="form-select">
                                     <option value="Cotton">Cotton</option>
                                     <option value="Linen">Linen</option>
-                                    <option value="Nylon">Nylon</option>
                                     <option value="Polyester">Polyester</option>
                                     <option value="Silk">Silk</option>
+                                    <option value="Rayon">Rayon</option>
+                                    <option value="Wool">Wool</option>
                                 </select>
                                 <button class="btn btn-outline-sm" id="btnAddCustomClass" title="Add new fabric class">+
                                     Add Class</button>
@@ -366,10 +367,10 @@
     </div>
 
     <!-- Application Scripts -->
-    <script src="js/firebase.js?v=13"></script>
-    <script src="js/chart.js?v=13"></script>
-    <script src="js/capture.js?v=13"></script>
-    <script src="js/dashboard.js?v=13"></script>
+    <script src="js/firebase.js?v=15"></script>
+    <script src="js/chart.js?v=15"></script>
+    <script src="js/capture.js?v=15"></script>
+    <script src="js/dashboard.js?v=15"></script>
 </body>
 
 </html>
